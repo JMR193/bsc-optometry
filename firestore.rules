@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: messages
+    // Document ID: auto-generated
+    // Fields:
+    //   - text: string (required, 1-500 chars)
+    //   - authorName: string (required, 1-100 chars)
+    //   - authorPhoto: string (optional, URL)
+    //   - authorUid: string (required, matches auth.uid)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidMessage(data) {
+      return data.text is string && data.text.size() > 0 && data.text.size() <= 500 &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 100 &&
+             data.authorUid == request.auth.uid &&
+             data.createdAt is timestamp;
+    }
+
+    match /messages/{messageId} {
+      allow read: if true; // Publicly readable guestbook
+      allow create: if isAuthenticated() && isValidMessage(request.resource.data);
+      allow delete: if isOwner(resource.data.authorUid);
+      allow update: if false; // Messages are immutable for now
+    }
+  }
+}
