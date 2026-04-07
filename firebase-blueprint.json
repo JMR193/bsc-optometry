@@ -12,12 +12,89 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "The time the message was created." }
       },
       "required": ["text", "authorName", "authorUid", "createdAt"]
+    },
+    "Poll": {
+      "title": "Poll",
+      "description": "A poll for the batch to vote on.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string", "description": "The poll question." },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "text": { "type": "string" },
+              "votes": { "type": "number" }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time", "description": "When the poll ends." }
+      },
+      "required": ["question", "options", "createdAt"]
+    },
+    "Feedback": {
+      "title": "Feedback",
+      "description": "Feedback submitted by users.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "rating": { "type": "number" },
+        "authorName": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "rating", "authorName", "authorUid", "createdAt"]
+    },
+    "Mentor": {
+      "title": "Mentor",
+      "description": "A teacher or mentor for the batch.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "subject": { "type": "string" },
+        "message": { "type": "string" },
+        "bio": { "type": "string" },
+        "image": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["name", "subject", "message", "bio", "image", "order"]
+    },
+    "SceneConfig": {
+      "title": "Scene Configuration",
+      "description": "Settings for the 3D background scene.",
+      "type": "object",
+      "properties": {
+        "starCount": { "type": "number" },
+        "starSpeed": { "type": "number" },
+        "ambientIntensity": { "type": "number" },
+        "primaryColor": { "type": "string" }
+      },
+      "required": ["starCount", "starSpeed", "ambientIntensity", "primaryColor"]
     }
   },
   "firestore": {
     "/messages/{messageId}": {
       "schema": "Message",
       "description": "Collection of guestbook messages."
+    },
+    "/polls/{pollId}": {
+      "schema": "Poll",
+      "description": "Collection of polls."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": "Feedback",
+      "description": "Collection of user feedback."
+    },
+    "/mentors/{mentorId}": {
+      "schema": "Mentor",
+      "description": "Collection of mentors/teachers."
+    },
+    "/sceneConfig/{configId}": {
+      "schema": "SceneConfig",
+      "description": "Configuration for the 3D scene."
     }
   }
 }

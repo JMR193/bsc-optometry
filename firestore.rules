@@ -38,5 +38,41 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.authorUid);
       allow update: if false; // Messages are immutable for now
     }
+
+    match /polls/{pollId} {
+      allow read: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAuthenticated() && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['options']);
+    }
+
+    match /polls/{pollId}/votes/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId);
+    }
+
+    match /feedback/{feedbackId} {
+      allow read: if isAdmin() || isOwner(resource.data.authorUid);
+      allow create: if isAuthenticated() && 
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.createdAt is timestamp;
+      allow delete, update: if false;
+    }
+
+    match /mentors/{mentorId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /sceneConfig/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin') ||
+         request.auth.token.email == "jmrsai987@gmail.com");
+    }
   }
 }

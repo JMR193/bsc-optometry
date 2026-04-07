@@ -13,12 +13,14 @@ import ErrorBoundary from './components/ErrorBoundary';
 import VideoGallery from './components/VideoGallery';
 import SkillsMastered from './components/SkillsMastered';
 import FriendsList from './components/FriendsList';
+import Poll from './components/Poll';
+import Feedback from './components/Feedback';
 import Navbar from './components/Navbar';
 import { motion, useScroll, useTransform, AnimatePresence } from 'motion/react';
-import { ChevronDown, GraduationCap, Sparkles } from 'lucide-react';
+import { ChevronDown, GraduationCap, Sparkles, Plus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { db } from './firebase';
-import { doc, getDocFromServer } from 'firebase/firestore';
+import { db, auth } from './firebase';
+import { doc, getDocFromServer, collection, addDoc, serverTimestamp, getDocs, query, limit } from 'firebase/firestore';
 
 async function testConnection() {
   try {
@@ -34,6 +36,7 @@ async function testConnection() {
 export default function App() {
   const containerRef = useRef(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
   
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -51,6 +54,17 @@ export default function App() {
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (user && user.email === "jmrsai987@gmail.com") {
+        setIsAdmin(true);
+      } else {
+        setIsAdmin(false);
+      }
+    });
+    return () => unsubscribe();
   }, []);
 
   return (
@@ -165,6 +179,14 @@ export default function App() {
             </ErrorBoundary>
           </div>
         </section>
+
+        <div id="poll" className="scroll-mt-24">
+          <Poll />
+        </div>
+
+        <div id="feedback" className="scroll-mt-24">
+          <Feedback />
+        </div>
       </main>
 
       <footer className="py-12 px-4 border-t border-slate-900 bg-slate-950 relative z-10">
