@@ -17,7 +17,7 @@ import Poll from './components/Poll';
 import Feedback from './components/Feedback';
 import Navbar from './components/Navbar';
 import { motion, useScroll, useTransform, AnimatePresence } from 'motion/react';
-import { ChevronDown, GraduationCap, Sparkles, Plus } from 'lucide-react';
+import { ChevronDown, GraduationCap, Sparkles, Plus, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { db, auth } from './firebase';
 import { doc, getDocFromServer, collection, addDoc, serverTimestamp, getDocs, query, limit } from 'firebase/firestore';
@@ -37,6 +37,7 @@ export default function App() {
   const containerRef = useRef(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isConfigured, setIsConfigured] = useState(true);
   
   const { scrollYProgress } = useScroll({
     target: containerRef,
@@ -44,6 +45,12 @@ export default function App() {
   });
 
   useEffect(() => {
+    // Check if Firebase is configured
+    const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+    if (!apiKey || apiKey.includes('PLACEHOLDER')) {
+      setIsConfigured(false);
+    }
+
     testConnection();
     
     const handleScroll = () => {
@@ -70,6 +77,23 @@ export default function App() {
   return (
     <div ref={containerRef} className="min-h-screen bg-slate-950 text-slate-200 selection:bg-blue-500/30 overflow-x-hidden">
       <Navbar />
+      
+      {!isConfigured && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-[200] w-full max-w-xl px-4">
+          <div className="bg-amber-500/10 border border-amber-500/20 backdrop-blur-xl p-4 rounded-2xl flex items-start gap-4 shadow-2xl">
+            <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-amber-500 font-bold text-sm">Configuration Required</h4>
+              <p className="text-amber-500/80 text-xs mt-1 leading-relaxed">
+                Firebase keys are missing. Please add <code className="bg-amber-500/20 px-1 rounded">VITE_FIREBASE_API_KEY</code> and other required variables to the <strong>Secrets</strong> panel in AI Studio settings to enable Guestbook, Polls, and Admin features.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ThreeScene />
       
       {/* Hero Section */}
