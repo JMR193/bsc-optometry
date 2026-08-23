@@ -4,6 +4,25 @@
   --animate-spin-slow: spin 8s linear infinite;
 }
 
+@layer base {
+  .theme-midnight {
+    --color-blue-500: #1e1b4b;
+    --color-blue-400: #312e81;
+  }
+  .theme-sunset {
+    --color-blue-500: #f97316;
+    --color-blue-400: #fb923c;
+  }
+  .theme-emerald {
+    --color-blue-500: #059669;
+    --color-blue-400: #10b981;
+  }
+  .theme-royal {
+    --color-blue-500: #4338ca;
+    --color-blue-400: #6366f1;
+  }
+}
+
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

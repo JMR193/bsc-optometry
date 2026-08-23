@@ -1,6 +1,6 @@
 import { motion, useScroll, useSpring } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { GraduationCap, Menu, X, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import { GraduationCap, Menu, X, LogIn, LogOut, ShieldCheck, LayoutDashboard } from 'lucide-react';
 import { auth, signInWithGoogle, logout } from '../firebase';
 import { User } from 'firebase/auth';
 
@@ -16,7 +16,7 @@ const navItems = [
   { name: 'Feedback', href: '#feedback' },
 ];
 
-export default function Navbar() {
+export default function Navbar({ onOpenAdmin }: { onOpenAdmin: () => void }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -81,6 +81,16 @@ export default function Navbar() {
             </div>
 
             <div className="h-4 w-px bg-slate-800" />
+
+            {isAdmin && (
+              <button
+                onClick={onOpenAdmin}
+                className="p-2 rounded-full bg-blue-500/10 text-blue-400 hover:bg-blue-500 hover:text-white transition-all"
+                title="Admin Dashboard"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+              </button>
+            )}
 
             {user ? (
               <div className="flex items-center gap-4">

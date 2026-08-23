@@ -1,5 +1,5 @@
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, Stars, MeshDistortMaterial, PerspectiveCamera } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Float, Stars, MeshDistortMaterial, PerspectiveCamera, Sparkles } from '@react-three/drei';
 import { useMemo, useRef, useState, useEffect } from 'react';
 import * as THREE from 'three';
 import { db, auth } from '../firebase';
@@ -21,7 +21,7 @@ const DEFAULT_CONFIG: SceneConfig = {
   primaryColor: '#60a5fa'
 };
 
-function FloatingShape({ position, color, speed = 1, distort = 0.4 }: { position: [number, number, number], color: string, speed?: number, distort?: number }) {
+function FloatingLens({ position, color, speed = 1, distort = 0.4 }: { position: [number, number, number], color: string, speed?: number, distort?: number }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   const [clicked, setClicked] = useState(false);
@@ -59,9 +59,47 @@ function FloatingShape({ position, color, speed = 1, distort = 0.4 }: { position
           color={clicked ? '#ffffff' : hovered ? '#ffffff' : color} 
           speed={clicked ? speed * 2 : speed} 
           distort={clicked ? distort * 2 : distort} 
+          transparent
+          opacity={0.6}
+          roughness={0}
+          metalness={1}
         />
       </mesh>
     </Float>
+  );
+}
+
+function SceneContent({ config }: { config: SceneConfig }) {
+  const shapes = useMemo(() => [
+    { position: [-6, 3, -5] as [number, number, number], color: '#f472b6', speed: 2, distort: 0.3 },
+    { position: [6, -3, -8] as [number, number, number], color: config.primaryColor, speed: 1.5, distort: 0.5 },
+    { position: [-4, -4, -4] as [number, number, number], color: '#fbbf24', speed: 2.5, distort: 0.4 },
+    { position: [7, 4, -6] as [number, number, number], color: '#34d399', speed: 1.8, distort: 0.2 },
+    { position: [0, -6, -10] as [number, number, number], color: '#8b5cf6', speed: 1.2, distort: 0.6 },
+    { position: [-8, -2, -12] as [number, number, number], color: '#60a5fa', speed: 1.5, distort: 0.3 },
+    { position: [8, 2, -12] as [number, number, number], color: '#ffffff', speed: 2, distort: 0.2 },
+  ], [config.primaryColor]);
+
+  return (
+    <>
+      <PerspectiveCamera makeDefault position={[0, 0, 15]} />
+      <ambientLight intensity={config.ambientIntensity} />
+      <pointLight position={[10, 10, 10]} />
+      <Stars 
+        radius={100} 
+        depth={50} 
+        count={config.starCount} 
+        factor={4} 
+        saturation={0} 
+        fade 
+        speed={config.starSpeed} 
+      />
+      <Sparkles count={100} scale={20} size={2} speed={0.5} opacity={0.5} color={config.primaryColor} />
+      
+      {shapes.map((shape, i) => (
+        <FloatingLens key={i} {...shape} />
+      ))}
+    </>
   );
 }
 
@@ -99,33 +137,10 @@ export default function ThreeScene() {
     }
   };
 
-  const shapes = useMemo(() => [
-    { position: [-6, 3, -5] as [number, number, number], color: '#f472b6', speed: 2, distort: 0.3 },
-    { position: [6, -3, -8] as [number, number, number], color: config.primaryColor, speed: 1.5, distort: 0.5 },
-    { position: [-4, -4, -4] as [number, number, number], color: '#fbbf24', speed: 2.5, distort: 0.4 },
-    { position: [7, 4, -6] as [number, number, number], color: '#34d399', speed: 1.8, distort: 0.2 },
-    { position: [0, -6, -10] as [number, number, number], color: '#8b5cf6', speed: 1.2, distort: 0.6 },
-  ], [config.primaryColor]);
-
   return (
     <div className="fixed inset-0 -z-10 bg-slate-950">
       <Canvas>
-        <PerspectiveCamera makeDefault position={[0, 0, 15]} />
-        <ambientLight intensity={config.ambientIntensity} />
-        <pointLight position={[10, 10, 10]} />
-        <Stars 
-          radius={100} 
-          depth={50} 
-          count={config.starCount} 
-          factor={4} 
-          saturation={0} 
-          fade 
-          speed={config.starSpeed} 
-        />
-        
-        {shapes.map((shape, i) => (
-          <FloatingShape key={i} {...shape} />
-        ))}
+        <SceneContent config={config} />
       </Canvas>
 
       {isAdmin && (
@@ -169,7 +184,7 @@ export default function ThreeScene() {
               <div className="space-y-6">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex justify-between">
-                    Star Count <span>{tempConfig.starCount}</span>
+                    Star Count <span className="text-blue-400">{tempConfig.starCount.toLocaleString()}</span>
                   </label>
                   <input
                     type="range"
@@ -184,7 +199,7 @@ export default function ThreeScene() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex justify-between">
-                    Star Speed <span>{tempConfig.starSpeed}</span>
+                    Star Speed <span className="text-blue-400">{tempConfig.starSpeed.toFixed(1)}x</span>
                   </label>
                   <input
                     type="range"
@@ -199,7 +214,7 @@ export default function ThreeScene() {
 
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-slate-500 uppercase tracking-widest flex justify-between">
-                    Ambient Light <span>{tempConfig.ambientIntensity}</span>
+                    Ambient Light <span className="text-blue-400">{(tempConfig.ambientIntensity * 100).toFixed(0)}%</span>
                   </label>
                   <input
                     type="range"

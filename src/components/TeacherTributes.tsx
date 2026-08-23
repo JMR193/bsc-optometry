@@ -1,8 +1,8 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { db, auth } from '../firebase';
-import { collection, onSnapshot, query, orderBy, doc, updateDoc, addDoc, deleteDoc } from 'firebase/firestore';
-import { Edit2, Plus, Save, Trash2, X, Info } from 'lucide-react';
+import { collection, onSnapshot, query, orderBy, doc, updateDoc, addDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { Edit2, Plus, Save, Trash2, X, Info, Send, MessageSquare } from 'lucide-react';
 
 interface Mentor {
   id: string;
@@ -12,6 +12,15 @@ interface Mentor {
   bio: string;
   image: string;
   order: number;
+}
+
+interface Tribute {
+  id: string;
+  mentorId: string;
+  text: string;
+  authorName: string;
+  authorUid: string;
+  createdAt: any;
 }
 
 const defaultTeachers = [
@@ -31,12 +40,15 @@ export default function TeacherTributes() {
   const [editingMentor, setEditingMentor] = useState<Mentor | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const [selectedMentor, setSelectedMentor] = useState<Mentor | null>(null);
+  const [tributes, setTributes] = useState<Tribute[]>([]);
 
   useEffect(() => {
     const q = query(collection(db, 'mentors'), orderBy('order', 'asc'));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const fetchedMentors = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Mentor));
       setMentors(fetchedMentors);
+    }, (error) => {
+      console.warn("[Firebase] mentors snapshot listener:", error.message);
     });
 
     const authUnsubscribe = auth.onAuthStateChanged((user) => {
@@ -48,6 +60,23 @@ export default function TeacherTributes() {
       authUnsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (selectedMentor && !selectedMentor.id.startsWith('default-')) {
+      const q = query(
+        collection(db, 'mentors', selectedMentor.id, 'tributes'),
+        orderBy('createdAt', 'desc')
+      );
+      const unsubscribe = onSnapshot(q, (snapshot) => {
+        setTributes(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Tribute)));
+      }, (error) => {
+        console.warn("[Firebase] mentor tributes snapshot listener:", error.message);
+      });
+      return () => unsubscribe();
+    } else {
+      setTributes([]);
+    }
+  }, [selectedMentor]);
 
   const seedMentors = async () => {
     for (const t of defaultTeachers) {
@@ -68,6 +97,35 @@ export default function TeacherTributes() {
   const handleDelete = async (id: string) => {
     if (window.confirm("Are you sure you want to delete this mentor?")) {
       await deleteDoc(doc(db, 'mentors', id));
+    }
+  };
+
+  const handleAddTribute = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!auth.currentUser || !selectedMentor || selectedMentor.id.startsWith('default-')) return;
+
+    const formData = new FormData(e.currentTarget);
+    const text = formData.get('tribute') as string;
+
+    if (!text.trim()) return;
+
+    try {
+      await addDoc(collection(db, 'mentors', selectedMentor.id, 'tributes'), {
+        mentorId: selectedMentor.id,
+        text,
+        authorName: auth.currentUser.displayName || 'Anonymous Student',
+        authorUid: auth.currentUser.uid,
+        createdAt: serverTimestamp(),
+      });
+      (e.target as HTMLFormElement).reset();
+    } catch (error) {
+      console.error("Error adding tribute:", error);
+    }
+  };
+
+  const handleDeleteTribute = async (tributeId: string) => {
+    if (selectedMentor && window.confirm("Delete this tribute?")) {
+      await deleteDoc(doc(db, 'mentors', selectedMentor.id, 'tributes', tributeId));
     }
   };
 
@@ -187,6 +245,69 @@ export default function TeacherTributes() {
                     <p className="text-slate-300 leading-relaxed">{selectedMentor.bio}</p>
                   </div>
                   <p className="text-slate-500 italic text-sm">"{selectedMentor.message}"</p>
+                </div>
+              </div>
+
+              {/* Tributes Section */}
+              <div className="mt-12 pt-12 border-t border-slate-800/50">
+                <div className="flex items-center gap-3 mb-8">
+                  <MessageSquare className="w-6 h-6 text-blue-400" />
+                  <h4 className="text-2xl font-black text-white tracking-tight">Student Tributes</h4>
+                </div>
+
+                {/* Tribute Form */}
+                {auth.currentUser ? (
+                  <form onSubmit={handleAddTribute} className="mb-10">
+                    <div className="relative">
+                      <textarea
+                        name="tribute"
+                        placeholder="Leave a message for your mentor..."
+                        className="w-full p-6 rounded-[2rem] bg-slate-950 border border-slate-800 text-white focus:border-blue-500/50 transition-all resize-none h-32"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        className="absolute bottom-4 right-4 p-4 bg-blue-600 text-white rounded-2xl hover:bg-blue-500 transition-all shadow-lg shadow-blue-600/20"
+                      >
+                        <Send className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="p-6 rounded-3xl bg-blue-500/5 border border-blue-500/10 text-center mb-10">
+                    <p className="text-blue-400 text-sm font-bold">Please sign in to leave a tribute message.</p>
+                  </div>
+                )}
+
+                {/* Tributes List */}
+                <div className="space-y-6 max-h-[400px] overflow-y-auto pr-4 custom-scrollbar">
+                  {tributes.length > 0 ? (
+                    tributes.map((tribute) => (
+                      <motion.div
+                        key={tribute.id}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="p-6 rounded-[2rem] bg-slate-950/50 border border-slate-800/50 group/tribute"
+                      >
+                        <div className="flex justify-between items-start mb-2">
+                          <p className="text-blue-400 text-xs font-black uppercase tracking-widest">{tribute.authorName}</p>
+                          {(isAdmin || tribute.authorUid === auth.currentUser?.uid) && (
+                            <button 
+                              onClick={() => handleDeleteTribute(tribute.id)}
+                              className="opacity-0 group-hover/tribute:opacity-100 p-2 text-slate-500 hover:text-red-400 transition-all"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-slate-300 text-sm leading-relaxed">{tribute.text}</p>
+                      </motion.div>
+                    ))
+                  ) : (
+                    <div className="text-center py-10 opacity-50">
+                      <p className="text-slate-500 italic">No tributes yet. Be the first to leave a message!</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -73,6 +73,99 @@
         "primaryColor": { "type": "string" }
       },
       "required": ["starCount", "starSpeed", "ambientIntensity", "primaryColor"]
+    },
+    "AppConfig": {
+      "title": "App Configuration",
+      "description": "Global settings for the application.",
+      "type": "object",
+      "properties": {
+        "batchName": { "type": "string" },
+        "batchYear": { "type": "string" },
+        "announcement": { "type": "string" },
+        "theme": { "type": "string" },
+        "musicLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
+        "videoLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        },
+        "imageLinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "url": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["batchName", "batchYear", "theme"]
+    },
+    "MentorTribute": {
+      "title": "Mentor Tribute",
+      "description": "A tribute message left for a mentor.",
+      "type": "object",
+      "properties": {
+        "mentorId": { "type": "string" },
+        "text": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["mentorId", "text", "authorName", "authorUid", "createdAt"]
+    },
+    "Timeline": {
+      "title": "Timeline Milestone",
+      "description": "Academic and clinical journey milestone.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "iconName": { "type": "string" },
+        "color": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["year", "title", "description", "order"]
+    },
+    "Skill": {
+      "title": "Skill",
+      "description": "Clinical or optometric skill mastered.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "iconName": { "type": "string" },
+        "description": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["name", "order"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "A student in the batch.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "specialty": { "type": "string" },
+        "quote": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["name", "specialty", "quote", "order"]
     }
   },
   "firestore": {
@@ -92,9 +185,29 @@
       "schema": "Mentor",
       "description": "Collection of mentors/teachers."
     },
+    "/mentors/{mentorId}/tributes/{tributeId}": {
+      "schema": "MentorTribute",
+      "description": "Collection of tributes for a specific mentor."
+    },
+    "/students/{studentId}": {
+      "schema": "Student",
+      "description": "Collection of students in the batch."
+    },
+    "/timeline/{timelineId}": {
+      "schema": "Timeline",
+      "description": "Collection of timeline memories and milestones."
+    },
+    "/skills/{skillId}": {
+      "schema": "Skill",
+      "description": "Collection of instruments and clinical skills mastered."
+    },
     "/sceneConfig/{configId}": {
       "schema": "SceneConfig",
       "description": "Configuration for the 3D scene."
+    },
+    "/appConfig/{configId}": {
+      "schema": "AppConfig",
+      "description": "Global application configuration."
     }
   }
 }

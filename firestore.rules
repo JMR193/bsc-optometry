@@ -64,7 +64,61 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /mentors/{mentorId}/tributes/{tributeId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && 
+        request.resource.data.authorUid == request.auth.uid &&
+        request.resource.data.mentorId == mentorId &&
+        request.resource.data.text is string && request.resource.data.text.size() <= 500 &&
+        request.resource.data.createdAt is timestamp;
+      allow delete: if isAdmin() || isOwner(resource.data.authorUid);
+      allow update: if false;
+    }
+
+    match /students/{studentId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     match /sceneConfig/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /appConfig/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /timeline/{timelineId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /skills/{skillId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /guestbook/{messageId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.authorUid == request.auth.uid);
+      allow update: if isAdmin();
+    }
+
+    match /tributes/{tributeId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow delete, update: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /test/{testId} {
       allow read: if true;
       allow write: if isAdmin();
     }

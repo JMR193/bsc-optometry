@@ -54,6 +54,9 @@ export default function Poll() {
         setPoll(null);
       }
       setLoading(false);
+    }, (error) => {
+      console.warn("[Firebase] polls snapshot listener:", error.message);
+      setLoading(false);
     });
 
     const authUnsubscribe = auth.onAuthStateChanged((user) => {

@@ -1,49 +1,68 @@
 import { motion } from 'motion/react';
 import { Play } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { db } from '../firebase';
+import { doc, onSnapshot } from 'firebase/firestore';
+import VideoHolder from './VideoHolder';
 
-const videos = [
-  {
-    id: 'dQw4w9WgXcQ', // Replace with actual batch video IDs
-    title: 'Batch Memories 2022-2026',
-    thumbnail: 'https://picsum.photos/seed/vid1/800/450',
-  },
-  {
-    id: 'dQw4w9WgXcQ',
-    title: 'Farewell Celebration Highlights',
-    thumbnail: 'https://picsum.photos/seed/vid2/800/450',
-  },
-];
+interface VideoLink {
+  title: string;
+  url: string;
+}
 
 export default function VideoGallery() {
+  const [videos, setVideos] = useState<VideoLink[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(doc(db, 'appConfig', 'main'), (snapshot) => {
+      if (snapshot.exists()) {
+        const data = snapshot.data();
+        if (data.videoLinks && data.videoLinks.length > 0) {
+          setVideos(data.videoLinks);
+        }
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const placeholders: VideoLink[] = [
+    { title: 'Earth Symphony - Official Trailer', url: 'RMz5w6AEQDt' },
+    { title: 'Picture World - Special Clip', url: 'wkQ4T7ipwNt' },
+  ];
+
+  const displayVideos = videos.length > 0 ? videos : placeholders;
+
   return (
-    <section className="py-20 px-4 bg-slate-900/30">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-4xl font-bold text-white mb-16 text-center">Video Highlights</h2>
+    <section className="py-32 px-4 bg-slate-950 relative overflow-hidden" id="videos">
+      {/* Whimsical Background Elements */}
+      <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2" />
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-purple-500/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2" />
+
+      <div className="max-w-6xl mx-auto relative z-10">
+        <div className="text-center mb-20">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-500/10 border border-blue-500/20 mb-6"
+          >
+            <Play className="w-4 h-4 text-blue-400 fill-current" />
+            <span className="text-blue-400 text-xs font-bold uppercase tracking-widest">Cinema Experience</span>
+          </motion.div>
+          <h2 className="text-5xl font-black text-white tracking-tight mb-4">Video Highlights</h2>
+          <p className="text-slate-400 max-w-2xl mx-auto">Relive the most magical moments of our journey through these cinematic captures.</p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          {videos.map((video, index) => (
+          {displayVideos.map((video, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 30 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              className="space-y-4"
+              transition={{ duration: 0.6, delay: index * 0.2 }}
             >
-              <div className="relative aspect-video rounded-3xl overflow-hidden group border border-slate-800 shadow-2xl">
-                <iframe
-                  className="absolute inset-0 w-full h-full"
-                  src={`https://www.youtube.com/embed/${video.id}`}
-                  title={video.title}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-                {/* Overlay to prevent accidental clicks while scrolling, removed for actual playability */}
-                {/* <div className="absolute inset-0 bg-slate-950/40 group-hover:bg-transparent transition-colors duration-300 flex items-center justify-center pointer-events-none">
-                  <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Play className="w-8 h-8 text-white fill-current" />
-                  </div>
-                </div> */}
-              </div>
-              <h3 className="text-xl font-bold text-white px-2">{video.title}</h3>
+              <VideoHolder title={video.title} url={video.url} />
             </motion.div>
           ))}
         </div>
